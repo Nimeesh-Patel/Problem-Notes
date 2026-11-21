@@ -13,7 +13,8 @@ An Obsidian plugin with three small features:
 The reading-mode renderer targets desktop and mobile. Rendering and syncing
 **never modify your notes**. Splitting is the one command that does, and only
 when you run it: see "Splitting a note" below.
-The Android custom-URI handoff has not yet been verified on a device.
+The Android custom-URI handoff has been verified on device; see the delivery
+check below for its scope.
 
 ## Splitting a note
 
