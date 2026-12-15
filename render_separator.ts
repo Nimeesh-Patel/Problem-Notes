@@ -1,4 +1,4 @@
-import { parseProblemNoteStructure } from "./problem_note_contract";
+import { firstBodyLine, proseLines } from "./problem_note_contract";
 
 export interface SourceSection {
   text: string;
@@ -12,21 +12,14 @@ export interface SourceSection {
  */
 export function findAuthoredSeparator(el: HTMLElement, info: SourceSection | null): HTMLHRElement | null {
   if (!info) return null;
-  const parsed = parseProblemNoteStructure(info.text);
-  const separator = parsed.separatorLine;
-  if (separator === null || separator < info.lineStart || separator > info.lineEnd) return null;
-  const lines = info.text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
-  let bodyStart = 0;
-  if (lines[0]?.trim() === "---") {
-    const close = lines.slice(1).findIndex(line => line.trim() === "---");
-    if (close >= 0) bodyStart = close + 2;
-  }
-  let inFence = false;
+  const lines = info.text.replace(/\r\n?/g, "\n").split("\n");
+  let separator = -1;
   const rules: number[] = [];
-  for (let index = bodyStart; index < lines.length; index++) {
+  for (const index of proseLines(lines, firstBodyLine(lines))) {
+    if (index > info.lineEnd) break;
     const line = lines[index].trim();
-    if (line.startsWith("```")) { inFence = !inFence; continue; }
-    if (inFence || index < info.lineStart || index > info.lineEnd) continue;
+    if (line === "***" && separator === -1) separator = index;
+    if (index < info.lineStart) continue;
     if (/^(?:\*\s*){3,}$/.test(line) || /^(?:-\s*){3,}$/.test(line) || /^(?:_\s*){3,}$/.test(line)) rules.push(index);
   }
   const rendered = el.tagName === "HR" ? [el as HTMLHRElement] : Array.from(el.querySelectorAll<HTMLHRElement>("hr"));

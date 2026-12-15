@@ -6,25 +6,32 @@ export interface ProblemNoteStructure {
 	separatorLine: number | null;
 }
 
+export function firstBodyLine(lines: string[]): number {
+	if (!/^\uFEFF?---[ \t]*$/.test(lines[0] ?? "")) return 0;
+	const close = lines.findIndex((line, index) => index > 0 && /^---[ \t]*$/.test(line));
+	return close < 0 ? 0 : close + 1;
+}
+
+/** Inline code cannot open a fence, and closing runs must be long enough. */
+export function* proseLines(lines: string[], start: number) {
+	let width = 0;
+	for (let index = start; index < lines.length; index++) {
+		const line = lines[index].trim();
+		const marker = /^(`{3,})([^`]*)$/.exec(line);
+		if (marker) {
+			if (!width) width = marker[1].length;
+			else if (!marker[2] && marker[1].length >= width) width = 0;
+		} else if (!width) yield index;
+	}
+}
+
 /** Minimal, semantic-free structure shared with Perspirator and Interest. */
 export function parseProblemNoteStructure(source: string): ProblemNoteStructure {
-	const normalized = source.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-	const lines = normalized.split("\n");
-	let bodyStart = 0;
-	if (lines[0]?.trim() === "---") {
-		const close = lines.slice(1).findIndex((line) => line.trim() === "---");
-		if (close >= 0) bodyStart = close + 2;
-	}
-
-	let inFence = false;
+	const lines = source.replace(/\r\n?/g, "\n").split("\n");
+	const bodyStart = firstBodyLine(lines);
 	let separatorLine: number | null = null;
-	for (let index = bodyStart; index < lines.length; index++) {
-		const line = lines[index].trim();
-		if (line.startsWith("```")) {
-			inFence = !inFence;
-			continue;
-		}
-		if (!inFence && line === "***") {
+	for (const index of proseLines(lines, bodyStart)) {
+		if (lines[index].trim() === "***") {
 			separatorLine = index;
 			break;
 		}

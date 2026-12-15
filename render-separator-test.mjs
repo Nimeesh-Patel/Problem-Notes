@@ -15,4 +15,6 @@ assert.equal(find(el([first,second]), info("Question\n***\nAnswer\n***\nMore")),
 assert.equal(find(el([first]), info("```\n***\n```\nQuestion\n***\nAnswer")), first);
 assert.equal(find(el([first]), info("Heading\n---\nQuestion\n***\nAnswer")), null);
 assert.equal(find(el([first]), {text:"Question\n***\nAnswer",lineStart:2,lineEnd:2}), null);
-console.log("Authored render boundary: 8 cases passed");
+assert.equal(find(el([first]), info("```term``` in a question\n***\nAnswer")), first);
+assert.equal(find(el([first]), {text:"Q\n***\nA\n***",lineStart:3,lineEnd:3}), null);
+console.log("Authored render boundary: 10 cases passed");

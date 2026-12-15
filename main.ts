@@ -155,6 +155,10 @@ export default class ProblemNotesPlugin extends Plugin {
 			this.withSyncAction.add(view);
 			view.addAction("refresh-cw", "Sync to AnkiDroid", () => this.fireSyncUri(false, view));
 			view.addAction("scissors", "Split into a new Problem Note", () => {
+				if (view.getMode() !== "source") {
+					new Notice("Switch to editing mode and place the cursor where the new note starts.");
+					return;
+				}
 				if (view.file) this.splitNote(view.editor, view.file);
 			});
 		});
@@ -179,7 +183,7 @@ export default class ProblemNotesPlugin extends Plugin {
 		);
 		if (!leaf) return;
 		const sourceIsCurrent = () =>
-			leaf.view instanceof MarkdownView && leaf.view.file === file &&
+			leaf.view instanceof MarkdownView && leaf.view.getMode() === "source" && leaf.view.file === file &&
 			leaf.view.editor === editor && file.path === sourcePath && editor.getValue() === source;
 
 		let diskAtStart: string;
