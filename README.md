@@ -1,6 +1,6 @@
 # Problem Notes
 
-An Obsidian plugin with three small features:
+An Obsidian plugin with four small features:
 
 1. **Tap-to-reveal `***` notes** — turns notes that use a `***` separator into
    problem/answer cards in reading mode.
@@ -9,6 +9,12 @@ An Obsidian plugin with three small features:
 3. **Split into a new Problem Note** — the scissors button in a note's header
    (also a command and an editor-menu item) moves the selection, or
    everything from the cursor's line to the end, into a new note beside it.
+4. **Perspirate a passage** — in editing mode select text or place the
+   cursor in a paragraph. Use the editor menu or command palette, choose
+   Criticise or Explore, then paste the copied request into a host with
+   Perspirator. The clipboard contains the relative path, line, exact
+   excerpt and request. This does not send data or write to the note.
+   If the host sees an older revision, wait for vault delivery and recheck.
 
 The reading-mode renderer targets desktop and mobile. Rendering and syncing
 **never modify your notes**. Splitting is the one command that does, and only

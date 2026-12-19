@@ -1,0 +1,16 @@
+import { build } from "esbuild";
+import assert from "node:assert/strict";
+const bundle = await build({entryPoints:["passage.ts"], bundle:true, write:false, format:"esm"});
+const { passage, request } = await import("data:text/javascript;base64," + Buffer.from(bundle.outputFiles[0].text).toString("base64"));
+const text = '---\ntitle: A\n---\nWhat?\n***\nA "claim"\ncontinues.\n\nLast.';
+assert.equal(passage(text, 1, ""), null);
+assert.equal(passage(text, 4, ""), null);
+assert.equal(passage(text, 7, ""), null);
+assert.deepEqual(passage(text, 3, ""), {line:4,quote:"What?"});
+const focus = {line:6,quote:'A "claim"\ncontinues.'};
+assert.deepEqual(passage(text, 6, ""), focus);
+assert.deepEqual(passage(text, 4, '\nA "claim"\ncontinues.\n'), focus);
+assert.deepEqual(passage(text, 5, '"claim"'), {line:6,quote:'"claim"'});
+assert.deepEqual(passage("Essay\n\nSecond", 2, ""), {line:3,quote:"Second"});
+const path = "Folder/An essay.md";
+assert.deepEqual(JSON.parse(request(path, focus, "Explore").split("\n")[1]), {path,...focus});

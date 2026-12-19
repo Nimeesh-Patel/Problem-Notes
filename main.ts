@@ -15,6 +15,7 @@ import {
 	TFile,
 } from "obsidian";
 import { findAuthoredSeparator } from "./render_separator";
+import { passage, request } from "./passage";
 import { bodyStart, childProperties, splitProblemNote, titleProblem } from "./split_note";
 
 /**
@@ -108,10 +109,19 @@ export default class ProblemNotesPlugin extends Plugin {
 				return true;
 			},
 		});
+		this.addCommand({
+			id: "perspirate-passage",
+			name: "Perspirate a passage",
+			editorCallback: (editor, info) => {
+				if (info.file) this.perspirate(editor, info.file);
+			},
+		});
 		this.registerEvent(
 			this.app.workspace.on("editor-menu", (menu, editor, info) => {
 				const file = info.file;
 				if (!file || file.extension !== "md") return;
+				menu.addItem(item => item.setTitle("Perspirate a passage").setIcon("scan-text")
+					.onClick(() => this.perspirate(editor, file)));
 				menu.addItem((item) =>
 					item
 						.setTitle("Split into a new Problem Note")
@@ -122,6 +132,45 @@ export default class ProblemNotesPlugin extends Plugin {
 		);
 
 		this.addSettingTab(new ProblemNotesSettingTab(this.app, this));
+	}
+
+	private perspirate(editor: Editor, file: TFile) {
+		const path = file.path;
+		const source = editor.getValue();
+		const focus = passage(source, editor.getCursor("from").line, editor.getSelection());
+		if (!focus) return new Notice("Select some text in the note or place the cursor in a paragraph.");
+		const modal = new Modal(this.app);
+		modal.setTitle("Perspirate a passage");
+		const body = modal.contentEl;
+		body.createEl("small", { text: path + " · Line " + focus.line });
+		const preview = body.createEl("blockquote", { text: focus.quote });
+		preview.style.cssText = "white-space:pre-wrap;overflow:auto;max-height:30vh;overflow-wrap:anywhere";
+		body.createEl("p", { text: "Copy the excerpt and a request, then paste into a chat with Perspirator. Nothing is sent here." });
+		for (const [label, mode, detail] of [
+			["Criticise", "Criticise this passage", "Which step might fail?"],
+			["Explore", "Explore the consequences of this conjecture", "Suppose it holds. What changes elsewhere?"],
+		]) {
+			const text = request(path, focus, mode);
+			new Setting(body).setName(label).setDesc(detail).addButton(button =>
+				button.setButtonText("Copy").onClick(async () => {
+					if (file.path !== path || source !== editor.getValue()) {
+						modal.close();
+						return new Notice("The note changed. Select the passage again.");
+					}
+					try {
+						await navigator.clipboard.writeText(text);
+						modal.close();
+						new Notice("Copied. Paste into your Perspirator chat.");
+					} catch {
+						const field = body.createEl("textarea");
+						field.value = text;
+						field.readOnly = true;
+						field.select();
+						new Notice("Use Copy on the selected request.");
+					}
+				}));
+		}
+		modal.open();
 	}
 
 	/**
